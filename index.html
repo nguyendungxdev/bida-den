@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Bida đền</title>
-<meta name="description" content="Bảng ghi điểm bida đền trên điện thoại. Bấm bi của người chơi rồi bấm cộng hoặc trừ 1, 2, 3, 4, 6 điểm, app cộng dồn và cuối buổi tính ai trả ai. Giao diện là mặt bàn bida xanh viền gỗ, mỗi người chơi là một trái bi. Billiards pool score keeper, sổ ghi điểm bi-a.">
+<meta name="description" content="Bảng ghi điểm bida đền trên điện thoại. Bấm bi của người chơi rồi bấm bi 3, 6, 9 đã ăn, vào lỗ 10 thì nhân đôi, hoặc cộng trừ tay, app cộng dồn và cuối buổi tính ai trả ai. Giao diện là mặt bàn bida xanh viền gỗ, mỗi người chơi là một trái bi. Billiards pool score keeper, sổ ghi điểm bi-a.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
 <style>
@@ -23,6 +23,9 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 .p .n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .p .d{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .chon{border-color:var(--y);background:#0004}
+#bi369{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#bi369 button{min-height:72px;font-size:22px;font-weight:800;line-height:1.2;padding:4px;background:var(--chalk);color:var(--ink);border-color:var(--chalk)}#bi369 small{display:block;font-size:14px;font-weight:600}
+#bi369 #x2{grid-column:1/-1;min-height:50px;font-size:18px;background:#ffffff14;color:var(--chalk);border-color:#ffffff3d}#bi369 #x2[aria-pressed=true]{background:var(--y);color:var(--ink);border-color:var(--y)}
+.p .r{font-size:14px;min-height:20px;font-weight:600}.an .r{color:var(--y)}.den{border-color:#ff8f86;background:#0004}.den .r{color:#ffb4ad}
 #nut{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#nut button{font-size:24px;font-weight:800;min-height:60px;padding:4px}
 #nut .c{background:var(--y);color:var(--ink);border-color:var(--y)}#nut .t{background:#c8322b;border-color:#c8322b;color:#fff}
 .hai{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
@@ -35,7 +38,8 @@ li strong{white-space:nowrap;font-size:18px}.dim{color:var(--dim);font-size:14px
 <section id="hoi" hidden><p>Xoá hết điểm để bắt đầu buổi mới? Tên người chơi được giữ lại.</p><div class="hang"><button id="bCo">Xoá, chơi buổi mới</button><button id="bKhong">Không</button></div></section>
 <section id="sua" hidden><h2>Người chơi</h2><div id="ten"></div><div class="hang" style="margin-top:8px"><button id="bThem">Thêm người</button><button id="bXong">Xong</button></div></section>
 <section id="ban" aria-label="Bàn chơi"><p id="nhac" aria-live="polite"></p><div id="bi"></div></section>
-<section id="nut" aria-label="Cộng trừ điểm"></section>
+<section id="bi369" aria-label="Bi ăn điểm"></section>
+<section><p class="dim">Chỉnh tay: cộng hoặc trừ cho người đang chọn</p><div id="nut"></div></section>
 <div class="hai"><section><h2>Ai trả ai</h2><ul id="tra"></ul>
 <div class="hang" style="margin-top:10px"><label for="gia">1 điểm =</label><input id="gia" inputmode="numeric" maxlength="9" placeholder="bỏ trống nếu chỉ tính điểm"><span>đồng</span></div>
 <p><button id="bChep">Chép kết quả</button></p></section>
@@ -47,17 +51,22 @@ const $=i=>document.getElementById(i),KHOA='bida-den-2',MAU=['#f5b800','#1747b5'
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),so=n=>n.toLocaleString('vi-VN'),dau=n=>(n>0?'+':n<0?'−':'')+so(Math.abs(n));
 const nguyen=s=>+String(s).replace(/\D/g,'')||0;
 const moi=()=>({at:0,ng:[1,2,3,4].map(i=>({id:i,ten:'Người '+i})),van:[],gia:0});
-let S=moi(),chon=[],xoa=null;
+let S=moi(),chon=[],x2=false,xoa=null;
 // Dữ liệu lưu có thể hỏng: chỉ nhận đúng khuôn.
 function sach(d){
   if(!d||!Array.isArray(d.ng)||!Array.isArray(d.van))return null;
   const ng=d.ng.slice(0,8).map(p=>({id:+p.id,ten:String(p.ten||'').slice(0,20)})).filter(p=>p.id>=1&&p.id<=8),co=new Set(ng.map(p=>p.id));
   if(ng.length<2||co.size!==ng.length)return null;
-  const van=d.van.filter(v=>v&&Array.isArray(v.ai)&&v.ai.length&&v.ai.every(i=>co.has(i))&&Number.isSafeInteger(v.diem)&&v.diem).map(v=>({ai:[...new Set(v.ai)],diem:v.diem}));
+  const dung=a=>Array.isArray(a)&&a.length&&a.every(i=>co.has(i)),van=[];
+  for(const v of d.van){
+    if(!v||!Number.isSafeInteger(v.diem)||!v.diem)continue;
+    if(dung(v.ai))van.push({ai:[...new Set(v.ai)],diem:v.diem});
+    else if(co.has(v.an)&&dung(v.den)&&!v.den.includes(v.an)&&[3,6,9].includes(v.bi))van.push({an:v.an,den:[...new Set(v.den)],diem:v.diem,bi:v.bi,x2:!!v.x2});
+  }
   return{at:+d.at||0,ng,van,gia:nguyen(d.gia)};
 }
 const ten=i=>S.ng.find(p=>p.id===i)?.ten||'Người '+i;
-function tong(){const t=Object.fromEntries(S.ng.map(p=>[p.id,0]));for(const v of S.van)for(const i of v.ai)t[i]+=v.diem;return t}
+function tong(){const t=Object.fromEntries(S.ng.map(p=>[p.id,0]));for(const v of S.van){if(v.ai)for(const i of v.ai)t[i]+=v.diem;else{t[v.an]+=v.diem*v.den.length;for(const i of v.den)t[i]-=v.diem}}return t}
 function chia(t){
   const no=[],co=[],kq=[];
   for(const p of S.ng){if(t[p.id]<0)no.push([p.id,-t[p.id]]);if(t[p.id]>0)co.push([p.id,t[p.id]])}
@@ -68,20 +77,22 @@ function chia(t){
 const tien=x=>so(x)+' điểm'+(S.gia?' · '+so(x*S.gia)+'đ':'');
 function ve(){
   const t=tong(),lech=Object.values(t).reduce((a,b)=>a+b,0);
-  $('nhac').textContent=chon.length?chon.map(ten).join(', ')+': bấm cộng hoặc trừ':'Bấm người chơi, rồi bấm điểm';
-  $('bi').innerHTML=S.ng.map(p=>{const l=chon.includes(p.id);return`<button class="p ${l?'chon':''}" data-i="${p.id}" aria-pressed="${l}"><span class="ball" style="--c:${MAU[p.id-1]}"><b>${p.id}</b></span><span class="n">${esc(p.ten)}</span><span class="d">${dau(t[p.id])}</span></button>`}).join('');
+  $('nhac').textContent=!chon.length?'Bấm người ăn':chon.length<2?ten(chon[0])+' ăn. Bấm người đền':ten(chon[0])+' ăn, '+chon.slice(1).map(ten).join(', ')+' đền. Bấm bi';
+  $('bi').innerHTML=S.ng.map(p=>{const v=chon.indexOf(p.id),l=v>=0,r=v===0?'Ăn':l?'Đền':'';return`<button class="p ${v===0?'chon an':l?'chon den':''}" data-i="${p.id}" aria-pressed="${l}"><span class="ball" style="--c:${MAU[p.id-1]}"><b>${p.id}</b></span><span class="n">${esc(p.ten)}</span><span class="d">${dau(t[p.id])}</span><span class="r">${r}</span></button>`}).join('');
   document.querySelectorAll('#nut button').forEach(b=>b.disabled=!chon.length);
+  $('bi369').innerHTML=[3,6,9].map(b=>`<button data-b="${b}" ${chon.length<2?'disabled':''}>Bi ${b}<small>${b/3*(x2?2:1)} điểm</small></button>`).join('')+`<button id="x2" aria-pressed="${x2}">Lỗ 10, nhân đôi</button>`;
   const k=lech?[]:chia(t);
   $('tra').innerHTML=k.map(([a,b,x])=>`<li><span>${esc(ten(a))} trả ${esc(ten(b))}</span><strong>${tien(x)}</strong></li>`).join('')||`<li>${lech?'Cộng với trừ đang lệch '+dau(lech)+', bấm thêm cho bằng nhau là ra ai trả ai':S.van.length?'Huề, không ai trả ai':'Chưa có điểm'}</li>`;
   $('bChep').disabled=!k.length;
-  $('van').innerHTML=(xoa?'<li><span>Đã xoá 1 lần bấm</span><button id="bLai">Hoàn tác</button></li>':'')+S.van.map((v,i)=>`<li><span>${v.ai.map(x=>esc(ten(x))).join(', ')} <b>${dau(v.diem)}</b></span><button data-x="${i}" aria-label="Xoá lần bấm ${i+1}">Xoá</button></li>`).reverse().join('')||'<li>Chưa bấm lần nào</li>';
+  $('van').innerHTML=(xoa?'<li><span>Đã xoá 1 lần bấm</span><button id="bLai">Hoàn tác</button></li>':'')+S.van.map((v,i)=>`<li><span>${v.ai?v.ai.map(x=>esc(ten(x))).join(', ')+' <b>'+dau(v.diem)+'</b>':'<b>'+esc(ten(v.an))+'</b> ăn bi '+v.bi+(v.x2?' lỗ 10':'')+', '+v.den.map(x=>esc(ten(x))).join(', ')+' đền '+v.diem}</span><button data-x="${i}" aria-label="Xoá lần bấm ${i+1}">Xoá</button></li>`).reverse().join('')||'<li>Chưa bấm lần nào</li>';
   if(document.activeElement!==$('gia'))$('gia').value=S.gia||'';
 }
-function veTen(){$('ten').innerHTML=S.ng.map(p=>`<div class="hang"><input id="ten${p.id}" data-t="${p.id}" maxlength="20" aria-label="Tên người ${p.id}" value="${esc(p.ten)}"><button data-b="${p.id}" ${S.ng.length<3||S.van.some(v=>v.ai.includes(p.id))?'disabled':''}>Bỏ</button></div>`).join('');$('bThem').disabled=S.ng.length>7}
+function veTen(){$('ten').innerHTML=S.ng.map(p=>`<div class="hang"><input id="ten${p.id}" data-t="${p.id}" maxlength="20" aria-label="Tên người ${p.id}" value="${esc(p.ten)}"><button data-b="${p.id}" ${S.ng.length<3||S.van.some(v=>v.an===p.id||(v.ai||v.den).includes(p.id))?'disabled':''}>Bỏ</button></div>`).join('');$('bThem').disabled=S.ng.length>7}
 function may(){try{localStorage.setItem(KHOA,JSON.stringify(S));return true}catch{return false}}
 function luu(){S.at=Date.now();const ok=may();$('luu').textContent=ok?'Đã lưu trên máy này.':'Máy này không cho lưu, đừng đóng trang giữa buổi.';ve()}
 $('nut').innerHTML=[1,2,3,4,6,-1,-2,-3,-4,-6].map(n=>`<button class="${n>0?'c':'t'}" data-n="${n}">${dau(n)}</button>`).join('');
 $('bi').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;chon=chon.includes(i)?chon.filter(x=>x!==i):[...chon,i];ve();$('bi').querySelector(`[data-i="${i}"]`).focus()};
+$('bi369').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='x2'){x2=!x2;ve();$('x2').focus();return}const n=+b.dataset.b,[an,...den]=chon;if(!den.length)return;S.van.push({an,den,bi:n,x2,diem:n/3*(x2?2:1)});chon=[];x2=false;xoa=null;luu();if(!$('sua').hidden)veTen()};
 $('nut').onclick=e=>{const n=+e.target.dataset.n;if(!n||!chon.length)return;S.van.push({ai:chon,diem:n});chon=[];xoa=null;luu();if(!$('sua').hidden)veTen()};
 $('van').onclick=e=>{if(e.target.dataset.x){const i=+e.target.dataset.x;xoa=[i,S.van.splice(i,1)[0]];luu()}else if(e.target.id==='bLai'){S.van.splice(xoa[0],0,xoa[1]);xoa=null;luu()}if(!$('sua').hidden)veTen()};
 $('gia').oninput=()=>{S.gia=nguyen($('gia').value);luu()};
@@ -90,7 +101,7 @@ $('ten').oninput=e=>{const p=S.ng.find(p=>p.id===+e.target.dataset.t);if(p){p.te
 $('ten').onclick=e=>{const i=+e.target.dataset.b;if(i){S.ng=S.ng.filter(p=>p.id!==i);chon=chon.filter(x=>x!==i);luu();veTen()}};
 $('bThem').onclick=()=>{const i=[1,2,3,4,5,6,7,8].find(i=>!S.ng.some(p=>p.id===i));S.ng.push({id:i,ten:'Người '+i});S.ng.sort((a,b)=>a.id-b.id);luu();veTen()};
 $('bMoi').onclick=()=>{$('hoi').hidden=false;$('bKhong').focus()};$('bKhong').onclick=()=>{$('hoi').hidden=true};
-$('bCo').onclick=()=>{S.van=[];chon=[];xoa=null;$('hoi').hidden=true;luu();if(!$('sua').hidden)veTen()};
+$('bCo').onclick=()=>{S.van=[];chon=[];x2=false;xoa=null;$('hoi').hidden=true;luu();if(!$('sua').hidden)veTen()};
 $('bChep').onclick=async()=>{const t=tong(),s=['Bida đền',...S.ng.map(p=>p.ten+': '+dau(t[p.id])),'',...chia(t).map(([a,b,x])=>ten(a)+' trả '+ten(b)+' '+tien(x))].join('\n');try{await navigator.clipboard.writeText(s);$('bChep').textContent='Đã chép'}catch{$('bChep').textContent='Máy không cho chép'}setTimeout(()=>{$('bChep').textContent='Chép kết quả'},1800)};
 try{const d=sach(JSON.parse(localStorage.getItem(KHOA)));if(d)S=d}catch{}
 ve();
