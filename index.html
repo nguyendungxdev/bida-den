@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Bida đền</title>
+<meta name="description" content="Bảng ghi điểm bida đền trên điện thoại. Bấm bi của người ăn, bấm bi của người đền, chọn số điểm, app cộng trừ từng ván và cuối buổi tính ai trả ai. Giao diện là mặt bàn bida xanh viền gỗ, mỗi người chơi là một trái bi. Billiards pool score keeper, sổ ghi điểm bi-a.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
+<style>
+:root{--cloth:#0c6f95;--deep:#073f57;--wood:#5b3218;--chalk:#f4fafc;--dim:#bcdbe6;--y:#ffd02e;--ink:#10242c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--deep);color:var(--chalk);color-scheme:dark;font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:16px;display:grid;gap:20px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800}h2{font-size:22px;margin:0 0 10px;line-height:1.2}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+button,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:2px solid #ffffff3d;background:#ffffff14;padding:6px 14px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.go{background:var(--y);color:var(--ink);border-color:var(--y);font-weight:800;font-size:18px;width:100%;min-height:54px}
+#ban{background:radial-gradient(circle at 50% 30%,#1487b3,var(--cloth) 70%);border:16px solid var(--wood);border-radius:26px;box-shadow:inset 0 0 0 4px #2b170a,inset 0 8px 24px #0006;padding:18px 12px;position:relative}
+#nhac{text-align:center;font-weight:600;font-size:18px;margin:0 0 14px;min-height:27px}
+#bi{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:12px}
+.p{display:grid;justify-items:center;gap:4px;background:none;border:3px solid transparent;padding:8px 4px;border-radius:18px;line-height:1.25}
+.ball{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 32% 26%,#fffc 0 5%,#fff0 24%),radial-gradient(circle at 60% 72%,#0007,#0000 62%),var(--c);box-shadow:5px 9px 8px #0006}
+.ball b{background:#fff;color:#111;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-size:16px}
+.p .n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.p .d{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.p .r{font-size:14px;min-height:20px;font-weight:600}
+.an{border-color:var(--y);background:#0004}.den{border-color:#ff8f86;background:#0004}.an .r{color:var(--y)}.den .r{color:#ffb4ad}
+#muc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}#muc input{width:96px;text-align:center;font-weight:800;font-size:20px}
+.on{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}
+.hai{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid #ffffff2e;padding:8px 0}
+li strong{white-space:nowrap;font-size:18px}.dim{color:var(--dim);font-size:14px;margin:6px 0}
+.hang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hang input{flex:1 1 130px}
+#ten{display:grid;gap:8px}#ten .hang input{flex:1}[hidden]{display:none!important}
+</style></head><body><main>
+<header><h1>Bida đền</h1><div class="hang"><button id="bSua">Sửa người chơi</button><button id="bMoi">Buổi mới</button></div></header>
+<section id="hoi" hidden><p>Xoá hết điểm và các ván để bắt đầu buổi mới? Tên người chơi được giữ lại.</p><div class="hang"><button id="bCo">Xoá, chơi buổi mới</button><button id="bKhong">Không</button></div></section>
+<section id="sua" hidden><h2>Người chơi</h2><div id="ten"></div><div class="hang" style="margin-top:8px"><button id="bThem">Thêm người</button><button id="bXong">Xong</button></div></section>
+<section id="ban" aria-label="Bàn chơi"><p id="nhac" aria-live="polite"></p><div id="bi"></div></section>
+<section><div id="muc"><label for="diem">Mỗi người đền trả</label><input id="diem" inputmode="numeric" maxlength="6" value="1"><span>điểm</span></div>
+<button class="go" id="bGhi">Ghi ván</button></section>
+<div class="hai"><section><h2>Ai trả ai</h2><ul id="tra"></ul>
+<div class="hang" style="margin-top:10px"><label for="gia">1 điểm =</label><input id="gia" inputmode="numeric" maxlength="9" placeholder="bỏ trống nếu chỉ tính điểm"><span>đồng</span></div>
+<p><button id="bChep">Chép kết quả</button></p></section>
+<section><h2>Các ván</h2><ul id="van"></ul></section></div>
+<p class="dim" id="luu" role="status"></p>
+</main><script>
+{
+const $=i=>document.getElementById(i),KHOA='bida-den',MAU=['#f5b800','#1747b5','#d6262b','#6b2b91','#f0701a','#14804a','#7d1f2d','#1b1b1f'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),so=n=>n.toLocaleString('vi-VN'),dau=n=>(n>0?'+':n<0?'−':'')+so(Math.abs(n));
+const nguyen=s=>+String(s).replace(/\D/g,'')||0;
+const moi=()=>({at:0,ng:[1,2,3,4].map(i=>({id:i,ten:'Người '+i})),van:[],gia:0});
+let S=moi(),an=null,den=[],xoa=null;
+// Dữ liệu lưu có thể hỏng: chỉ nhận đúng khuôn.
+function sach(d){
+  if(!d||!Array.isArray(d.ng)||!Array.isArray(d.van))return null;
+  const ng=d.ng.slice(0,8).map(p=>({id:+p.id,ten:String(p.ten||'').slice(0,20)})).filter(p=>p.id>=1&&p.id<=8),co=new Set(ng.map(p=>p.id));
+  if(ng.length<2||co.size!==ng.length)return null;
+  const van=d.van.filter(v=>v&&co.has(v.an)&&Array.isArray(v.den)&&v.den.length&&v.den.every(i=>co.has(i)&&i!==v.an)&&Number.isSafeInteger(v.diem)&&v.diem>0).map(v=>({an:v.an,den:[...new Set(v.den)],diem:v.diem,luc:+v.luc||0}));
+  return{at:+d.at||0,ng,van,gia:nguyen(d.gia)};
+}
+const ten=i=>S.ng.find(p=>p.id===i)?.ten||'Người '+i;
+function tong(){const t=Object.fromEntries(S.ng.map(p=>[p.id,0]));for(const v of S.van){t[v.an]+=v.diem*v.den.length;for(const i of v.den)t[i]-=v.diem}return t}
+function chia(t){
+  const no=[],co=[],kq=[];
+  for(const p of S.ng){if(t[p.id]<0)no.push([p.id,-t[p.id]]);if(t[p.id]>0)co.push([p.id,t[p.id]])}
+  no.sort((a,b)=>b[1]-a[1]);co.sort((a,b)=>b[1]-a[1]);
+  for(let i=0,j=0;i<no.length&&j<co.length;){const x=Math.min(no[i][1],co[j][1]);kq.push([no[i][0],co[j][0],x]);if(!(no[i][1]-=x))i++;if(!(co[j][1]-=x))j++}
+  return kq;
+}
+const tien=x=>so(x)+' điểm'+(S.gia?' · '+so(x*S.gia)+'đ':'');
+function ve(){
+  const t=tong(),d=nguyen($('diem').value);
+  $('nhac').textContent=an===null?'Bấm người ăn':!den.length?ten(an)+' ăn. Bấm người đền':ten(an)+' +'+so(d*den.length)+' · '+den.map(i=>ten(i)+' −'+so(d)).join(', ');
+  $('bi').innerHTML=S.ng.map(p=>{const l=p.id===an?'an':den.includes(p.id)?'den':'';return`<button class="p ${l}" data-i="${p.id}" aria-pressed="${!!l}"><span class="ball" style="--c:${MAU[p.id-1]}"><b>${p.id}</b></span><span class="n">${esc(p.ten)}</span><span class="d">${dau(t[p.id])}</span><span class="r">${l==='an'?'Ăn':l?'Đền':''}</span></button>`}).join('');
+  $('bGhi').disabled=an===null||!den.length||!d;
+  const k=chia(t);
+  $('tra').innerHTML=k.map(([a,b,x])=>`<li><span>${esc(ten(a))} trả ${esc(ten(b))}</span><strong>${tien(x)}</strong></li>`).join('')||`<li>${S.van.length?'Huề, không ai trả ai':'Ghi ván đầu tiên là thấy kết quả ở đây'}</li>`;
+  $('bChep').disabled=!k.length;
+  $('van').innerHTML=(xoa?'<li><span>Đã xoá 1 ván</span><button id="bLai">Hoàn tác</button></li>':'')+S.van.map((v,i)=>`<li><span>Ván ${i+1}: <b>${esc(ten(v.an))}</b> ăn, ${v.den.map(x=>esc(ten(x))).join(', ')} đền ${so(v.diem)}</span><button data-x="${i}" aria-label="Xoá ván ${i+1}">Xoá</button></li>`).reverse().join('')||'<li>Chưa có ván nào</li>';
+  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===d));
+  if(document.activeElement!==$('gia'))$('gia').value=S.gia||'';
+}
+function veTen(){$('ten').innerHTML=S.ng.map(p=>`<div class="hang"><input id="ten${p.id}" data-t="${p.id}" maxlength="20" aria-label="Tên người ${p.id}" value="${esc(p.ten)}"><button data-b="${p.id}" ${S.ng.length<3||S.van.some(v=>v.an===p.id||v.den.includes(p.id))?'disabled':''}>Bỏ</button></div>`).join('');$('bThem').disabled=S.ng.length>7}
+function may(){try{localStorage.setItem(KHOA,JSON.stringify(S));return true}catch{return false}}
+function luu(){S.at=Date.now();const ok=may();$('luu').textContent=ok?'Đã lưu trên máy này.':'Máy này không cho lưu, đừng đóng trang giữa buổi.';ve()}
+$('muc').insertAdjacentHTML('beforeend',[1,2,3,5,10].map(m=>`<button data-m="${m}">${m}</button>`).join('')+'<button id="bCaBan">Cả bàn đền</button>');
+$('muc').onclick=e=>{const m=e.target.dataset.m;if(m){$('diem').value=m;ve()}};
+$('bCaBan').onclick=()=>{if(an===null){$('nhac').textContent='Bấm người ăn trước';return}den=S.ng.map(p=>p.id).filter(i=>i!==an);ve()};
+$('bi').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(an===i){an=null;den=[]}else if(an===null)an=i;else den=den.includes(i)?den.filter(x=>x!==i):[...den,i];ve();$('bi').querySelector(`[data-i="${i}"]`).focus()};
+$('diem').oninput=ve;
+$('bGhi').onclick=()=>{S.van.push({an,den,diem:nguyen($('diem').value),luc:Date.now()});an=null;den=[];xoa=null;luu();if(!$('sua').hidden)veTen()};
+$('van').onclick=e=>{if(e.target.dataset.x){const i=+e.target.dataset.x;xoa=[i,S.van.splice(i,1)[0]];luu()}else if(e.target.id==='bLai'){S.van.splice(xoa[0],0,xoa[1]);xoa=null;luu()}if(!$('sua').hidden)veTen()};
+$('gia').oninput=()=>{S.gia=nguyen($('gia').value);luu()};
+$('bSua').onclick=()=>{veTen();$('sua').hidden=!$('sua').hidden};$('bXong').onclick=()=>{$('sua').hidden=true};
+$('ten').oninput=e=>{const p=S.ng.find(p=>p.id===+e.target.dataset.t);if(p){p.ten=e.target.value.trim()||'Người '+p.id;luu()}};
+$('ten').onclick=e=>{const i=+e.target.dataset.b;if(i){S.ng=S.ng.filter(p=>p.id!==i);if(an===i){an=null;den=[]}den=den.filter(x=>x!==i);luu();veTen()}};
+$('bThem').onclick=()=>{const i=[1,2,3,4,5,6,7,8].find(i=>!S.ng.some(p=>p.id===i));S.ng.push({id:i,ten:'Người '+i});S.ng.sort((a,b)=>a.id-b.id);luu();veTen()};
+$('bMoi').onclick=()=>{$('hoi').hidden=false;$('bKhong').focus()};$('bKhong').onclick=()=>{$('hoi').hidden=true};
+$('bCo').onclick=()=>{S.van=[];an=null;den=[];xoa=null;$('hoi').hidden=true;luu();if(!$('sua').hidden)veTen()};
+$('bChep').onclick=async()=>{const t=tong(),s=['Bida đền, '+S.van.length+' ván',...S.ng.map(p=>p.ten+': '+dau(t[p.id])),'',...chia(t).map(([a,b,x])=>ten(a)+' trả '+ten(b)+' '+tien(x))].join('\n');try{await navigator.clipboard.writeText(s);$('bChep').textContent='Đã chép'}catch{$('bChep').textContent='Máy không cho chép'}setTimeout(()=>{$('bChep').textContent='Chép kết quả'},1800)};
+try{const d=sach(JSON.parse(localStorage.getItem(KHOA)));if(d)S=d}catch{}
+ve();
+}
+</script></body></html>
